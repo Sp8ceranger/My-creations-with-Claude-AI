@@ -9,3 +9,5 @@ Mes création avec Claude IA
 <u>EN:</u>
 [LED Matrix Editor](https://claude.ai/artifact/3oxR1C1TVV1f1pbEbNKwxc "LED Matrix Editor")
 (Currently only Seeed Studio Xiao ESP32 and Arduino R4 Wi-Fi)
+<br>
+Translate the page so that it is in English
