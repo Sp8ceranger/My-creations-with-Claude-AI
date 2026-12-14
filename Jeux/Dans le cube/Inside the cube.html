@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inside the Cube</title>
+<style>
+:root{--bg:#10141c;--fg:#f2efe6;--panel:rgba(16,20,28,.82);--accent:#ffb347;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#10141c;--fg:#f2efe6;--panel:rgba(16,20,28,.82)}}
+:root[data-theme="dark"]{--bg:#10141c;--fg:#f2efe6;--panel:rgba(16,20,28,.82)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;background:var(--panel);padding:8px 14px;border-radius:6px;font-size:18px}
+#start{position:fixed;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,20,28,.7)}
+#lv{display:flex;gap:8px;justify-content:center;margin:14px 0 6px}
+#lv button,#resume{background:transparent;color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:10px 14px;font:inherit;font-size:16px;cursor:pointer}
+#lv button.on{background:var(--accent);color:#10141c}
+#lv button:focus-visible,#resume:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#resume{display:none;margin-top:10px;width:100%}
+#mu,#fs{background:transparent;color:var(--fg);border:1px solid var(--accent);border-radius:6px;margin-left:8px;padding:2px 8px;font:inherit;font-size:16px;cursor:pointer}
+#sv[hidden]{display:none}
+#vol{margin-top:12px}
+#vol input,#ts input,#ms input{accent-color:var(--accent);vertical-align:middle;width:55%}
+#ts{margin:6px 0;display:none}
+#ms{margin:6px 0}
+#start>div{max-height:90vh;overflow-y:auto}
+@media (pointer:coarse){#ts{display:block!important}#ms{display:none!important}#start .intro,#start .ctl,#start small{display:none!important}#start h1{font-size:22px!important;margin:0!important}#start>div{padding:14px 18px!important}#lv{margin:10px 0 4px!important}}
+#sv .row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#sv button{background:transparent;color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:10px 14px;font:inherit;font-size:16px;cursor:pointer}
+#sv button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#start small{display:block;opacity:.8;font-size:13px;text-align:left;margin-top:8px}
+#start div{background:var(--panel);padding:24px 28px;max-width:360px;border-radius:8px;line-height:1.5;text-align:center}
+#start h1{margin:0 0 8px;font-size:28px;color:var(--accent)}
+#start p{margin:6px 0}
+#joy{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:24px;width:130px;height:130px;border-radius:50%;background:var(--panel);border:2px solid var(--accent);display:none;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--accent);opacity:.85;pointer-events:none}
+#jump{background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:8px;font-size:20px}
+#jump{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:20px;width:104px;height:104px;border-radius:50%;display:none;font-size:20px}
+@media (pointer:coarse){#joy{display:block}#jump{display:block}}
+#start #lv{padding:0;background:none;max-width:none}
+@media (pointer:coarse){
+#start>div{padding:10px 14px!important;max-width:92vw!important}
+#start h1{font-size:20px!important}
+#start p{margin:3px 0!important;font-size:14px}
+#lv{gap:6px!important;margin:6px 0 2px!important}
+#lv button,#resume{padding:7px 10px!important;font-size:14px!important}
+#vol,#ts{margin:2px 0!important}
+#vol input,#ts input{width:40%!important}
+#resume{margin-top:6px!important}
+}
+</style>
+</head>
+<body>
+<div id="hud">Cubes caught: <span id="n">0</span> <small id="dl"></small> <button id="mu" tabindex="-1" aria-label="Music">♪</button> <button id="fs" tabindex="-1" aria-label="Fullscreen">⛶</button></div>
+<div id="start"><div>
+<h1>Inside the Cube</h1>
+<p class="intro">Pick a difficulty, then explore the room and grab the little glowing cubes: they respawn elsewhere, so go beat your record!</p>
+<p class="ctl">Move: W A S D or arrow keys (phone: joystick)<br>Look: mouse (phone: drag your finger)<br>Jump: space<br>Sneak: Shift (slower, you won't fall off edges)<br>Esc: pause<br>M: music</p>
+<p id="sv" hidden>Previous game:<br><b id="svt"></b><br>Which score do you want?<br><span class="row"><button id="keep">Resume</button><button id="drop">Start over</button></span></p>
+<div id="lv"><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div>
+<small><b>Easy</b>: 12 cubes, large catch zone, fast respawn.<br><b>Normal</b>: 8 cubes.<br><b>Hard</b>: 5 cubes, small catch zone, they move every 10 s.</small>
+<p id="vol"><label>♪ Volume <input type="range" id="vs" min="0" max="100" value="50" aria-label="Music volume"></label></p>
+<p id="ts"><label>👆 Touch sensitivity <input type="range" id="tsl" min="1" max="10" step="0.5" value="5" aria-label="Touch camera sensitivity"></label></p>
+<p id="ms"><label>🖱 Mouse sensitivity <input type="range" id="msl" min="1" max="10" step="0.5" value="5" aria-label="Mouse sensitivity"></label></p>
+<button id="resume">Resume without changing</button>
+</div></div>
+<div id="joy"><div id="knob"></div></div>
+<button id="jump">Jump</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const S=24,H=S/2,EYE=1.7,hud=document.getElementById('n'),start=document.getElementById('start');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x10141c);
+const cam=new THREE.PerspectiveCamera(75,1,.1,100);
+function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+function tex(c){const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');
+g.fillStyle=c;g.fillRect(0,0,256,256);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3;
+for(let i=0;i<=256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}
+const t=new THREE.CanvasTexture(k);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(S/4,S/4);return t}
+const cols=['#c2553d','#3d7fc2','#d9b44a','#4aa88a','#7a5cc2','#b0b5bd']; // +x -x +y(ceiling) -y(floor) +z -z
+const mats=cols.map(c=>new THREE.MeshStandardMaterial({map:tex(c),side:THREE.BackSide,roughness:.9}));
+scene.add(new THREE.Mesh(new THREE.BoxGeometry(S,S,S),mats));
+scene.add(new THREE.AmbientLight(0xffffff,.7));
+const lamp=new THREE.PointLight(0xffffff,.9,60);lamp.position.set(0,H-2,0);scene.add(lamp);
+
+// obstacles: pillars, platform stairs, big step
+const boxes=[];
+function addBox(cx,cz,w,d,h,color){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8}));
+  m.position.set(cx,-H+h/2,cz);scene.add(m);
+  boxes.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,y0:-H,y1:-H+h});
+}
+// blue tower (3 x 3, 6 m tall) with 4 platforms attached to its 4 faces, as wide as the tower; each step is 1.2 m (auto step-up)
+const rc=()=>new THREE.Color().setHSL(Math.random(),.65,.58);
+addBox(-7,-7.5,3,3,6,0x1d3557);
+addFloat(-7,-4.75,3,2.5,1.2,rc());   // south face
+addFloat(-4.25,-7.5,2.5,3,2.4,rc()); // east face
+addFloat(-7,-10.25,3,2.5,3.6,rc());  // north face
+addFloat(-9.75,-7.5,2.5,3,4.8,rc()); // west face
+addBox(8,-6,4,4,1.4,0x9d8cd8);
+// extra platforms: paths getting higher and higher (each step is jumped to from the previous one)
+addBox(-1,-9,3,3,4.8,0x3d405b);
+addBox(0,-2,3,3,1.5,0xf4a261);addBox(3.5,-2,3,3,3,0x2a9d8f);
+addBox(0,2,3,3,2.5,0xe76f51);addBox(-4,2,3,3,1.8,0x8ab17d);addBox(-8,0,3,3,3,0xb56576);
+addBox(5,-9,3,3,2,0x6d597a);
+
+// flying platforms: hovering in mid-air (top = height of the surface above the floor)
+function addFloat(cx,cz,w,d,top,color){
+  const th=.4,m=new THREE.Mesh(new THREE.BoxGeometry(w,th,d),new THREE.MeshStandardMaterial({color,roughness:.6,emissive:color,emissiveIntensity:.25}));
+  m.position.set(cx,-H+top-th/2,cz);scene.add(m);
+  boxes.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,y0:-H+top-th,y1:-H+top});
+}
+// path 1: climbing from the tall platform at the back
+addFloat(-1,-5.5,3,3,6.4,0xffd166);addFloat(3.5,-5.5,2.5,2.5,7.9,0x06d6a0);addFloat(7,0,2.5,2.5,9.3,0xef476f);
+addFloat(3,3.5,2.5,2.5,10.7,0x118ab2);addFloat(-2,5,2.5,2.5,12.1,0xffd166);addFloat(-7,3,2.5,2.5,13.5,0x06d6a0);addFloat(-9,-3,3,3,14.9,0xef476f);
+// path 2: from the platform in the middle
+addFloat(0,6,3,3,4.2,0x8ecae6);addFloat(5,7,2.5,2.5,5.7,0xb8f2e6);
+
+// little cubes: when caught they vanish, then respawn elsewhere
+const orbs=[];let got=0;
+function place(o){
+  const x=(Math.random()-.5)*(S-3),z=(Math.random()-.5)*(S-3);
+  let top=-H;
+  for(const b of boxes)if(x>b.x0-.5&&x<b.x1+.5&&z>b.z0-.5&&z<b.z1+.5)top=Math.max(top,b.y1);
+  const y=Math.min(top+.8+Math.random()*2.5,H-1);
+  o.position.set(x,y,z);o.userData.by=y;
+}
+// best-score save (stored in the browser's localStorage; a web page can't write a score.txt file)
+function load(){try{return JSON.parse(localStorage.getItem('cube-score'))||{}}catch(e){return{}}}
+function save(){try{localStorage.setItem('cube-score',JSON.stringify(best))}catch(e){}try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
+let best=load(),curK='normal';
+function saveRun(){try{localStorage.setItem('cube-run',JSON.stringify({k:curK,got:got}))}catch(e){}}
+let prev=null;try{prev=JSON.parse(localStorage.getItem('cube-run'))}catch(e){}
+function updateDl(){document.getElementById('dl').textContent='— '+cfg.label+(best[curK]?' · record '+best[curK]:'')}
+const LV={easy:{n:12,r2:3.2,back:.8,life:0,label:'Easy'},normal:{n:8,r2:2.25,back:1.5,life:0,label:'Normal'},hard:{n:5,r2:1,back:2.5,life:10,label:'Hard'}};
+let cfg=LV.normal;
+function setDifficulty(k){
+  cfg=LV[k];curK=k;
+  orbs.forEach(o=>scene.remove(o));orbs.length=0;
+  for(let i=0;i<cfg.n;i++){
+    const o=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),new THREE.MeshStandardMaterial({color:0xffb347,emissive:0xff9a1f,emissiveIntensity:.9}));
+    o.userData.back=0;o.userData.exp=cfg.life?performance.now()/1000+cfg.life:0;place(o);scene.add(o);orbs.push(o);
+  }
+  got=0;hud.textContent=0;updateDl();
+  p.x=0;p.z=8;p.y=-H+EYE;p.vy=0;p.ground=true;
+  document.querySelectorAll('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.d===k));
+}
+
+// live-generated music (no audio files): slow bass + random pentatonic melody
+let ac=null,master=null,musicOn=true,mTimer=null,mt=0,ms=0,vol=50;
+try{musicOn=localStorage.getItem('cube-music')!=='off'}catch(e){}
+function note(f,t,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+function tick(){while(mt<ac.currentTime+.6){
+  const s=ms%32,root=[0,-4,3,-2][(ms>>3)&3];
+  if(s%8===0)note(110*Math.pow(2,root/12),mt,2.4,'triangle',.5);
+  if(Math.random()<.55){const d=[0,3,5,7,10,12,15][Math.floor(Math.random()*7)];note(220*Math.pow(2,d/12),mt,.6,'sine',.35)}
+  mt+=.3;ms++}}
+function musicResume(){if(!musicOn)return;
+  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=vol/100*.25;master.connect(ac.destination)}catch(e){return}}
+  ac.resume();if(!mTimer){mt=ac.currentTime+.1;mTimer=setInterval(tick,150)}}
+function musicPause(){if(ac)ac.suspend()}
+try{const v=parseInt(localStorage.getItem('cube-vol'));if(v>=0&&v<=100)vol=v}catch(e){}
+const vs=document.getElementById('vs');vs.value=vol;
+vs.addEventListener('input',()=>{vol=+vs.value;if(master)master.gain.value=vol/100*.25;try{localStorage.setItem('cube-vol',vol)}catch(e){}});
+const mu=document.getElementById('mu');
+function toggleMusic(){musicOn=!musicOn;try{localStorage.setItem('cube-music',musicOn?'on':'off')}catch(e){}
+  if(musicOn)musicResume();else musicPause();mu.textContent=musicOn?'♪':'♪✕'}
+mu.textContent=musicOn?'♪':'♪✕';
+mu.addEventListener('click',()=>{toggleMusic();mu.blur()});
+addEventListener('keydown',e=>{if(!e.repeat&&e.key&&e.key.toLowerCase()==='m')toggleMusic()});
+const R=.4,HGT=1.8;
+const p={x:0,y:-H+EYE,z:8,vy:0,yaw:0,pitch:0,ground:true},keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+function look(dx,dy){p.yaw-=dx*.0025;p.pitch=Math.max(-1.5,Math.min(1.5,p.pitch-dy*.0025))}
+const cv=renderer.domElement;
+const touch='ontouchstart'in window;
+function enter(){musicResume();start.style.display='none';document.getElementById('resume').style.display='block';if(!touch)cv.requestPointerLock()}
+document.querySelectorAll('#lv button').forEach(b=>b.addEventListener('click',()=>{setDifficulty(b.dataset.d);saveRun();enter()}));
+document.getElementById('resume').addEventListener('click',enter);
+setDifficulty('normal');
+// on launch: ask whether to resume the previous score or start over
+{const sv=document.getElementById('sv'),lvb=document.getElementById('lv'),sm=document.querySelector('#start small');
+if(prev&&prev.got>0&&LV[prev.k]){
+  sv.hidden=false;lvb.style.display='none';sm.style.display='none';
+  document.getElementById('svt').textContent=LV[prev.k].label;document.getElementById('keep').textContent='Score = '+prev.got;document.getElementById('drop').textContent='Score = 0';
+  const done=()=>{sv.hidden=true;lvb.style.display='';sm.style.display='';updateDl()};
+  document.getElementById('keep').addEventListener('click',()=>{setDifficulty(prev.k);got=prev.got;hud.textContent=got;saveRun();done();enter()});
+  document.getElementById('drop').addEventListener('click',()=>{saveRun();done()});
+}}
+let menuT=0;
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==cv&&!('ontouchstart'in window)){start.style.display='flex';musicPause();menuT=performance.now()}});
+// Esc opens/closes the menu (the browser releases the mouse on the 1st press; the 2nd resumes the game)
+addEventListener('keydown',e=>{
+  if(e.code!=='Escape'||e.repeat||touch||document.pointerLockElement===cv||performance.now()-menuT<500)return;
+  if(start.style.display!=='none'){if(document.getElementById('resume').style.display==='block')enter()}
+  else{start.style.display='flex';musicPause();menuT=performance.now()}
+});
+cv.addEventListener('click',()=>{if(!touch&&start.style.display==='none'&&document.pointerLockElement!==cv)cv.requestPointerLock()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv)look(e.movementX*msens,e.movementY*msens)});
+const fs=document.getElementById('fs');
+if(!document.fullscreenEnabled)fs.style.display='none';
+fs.addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}fs.blur()});
+let msens=1;try{const v=parseFloat(localStorage.getItem('cube-msens'));if(v>=1&&v<=10)msens=v/5}catch(e){}
+const msl=document.getElementById('msl');msl.value=msens*5;
+msl.addEventListener('input',()=>{msens=msl.value/5;try{localStorage.setItem('cube-msens',msl.value)}catch(e){}});
+let tsens=3;try{const v=parseFloat(localStorage.getItem('cube-tsens'));if(v>=1&&v<=10)tsens=v*.6}catch(e){}
+const tsl=document.getElementById('tsl');tsl.value=Math.round(tsens/.6*10)/10;
+tsl.addEventListener('input',()=>{tsens=tsl.value*.6;try{localStorage.setItem('cube-tsens',tsl.value)}catch(e){}});
+let lt=null;cv.addEventListener('touchstart',e=>{lt=e.changedTouches[0]});
+cv.addEventListener('touchmove',e=>{if(!lt)return;for(const t of e.changedTouches)if(t.identifier===lt.identifier){look((t.clientX-lt.clientX)*tsens,(t.clientY-lt.clientY)*tsens);lt=t}});
+// virtual joystick (phone): analog values -1..1
+const joy={x:0,y:0},jel=document.getElementById('joy'),knob=document.getElementById('knob');let jid=null;
+function jmove(t){const r=jel.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,m=r.width/2-8;let dx=t.clientX-cx,dy=t.clientY-cy;const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}
+  knob.style.transform='translate('+dx+'px,'+dy+'px)';joy.x=Math.abs(dx/m)<.15?0:dx/m;joy.y=Math.abs(dy/m)<.15?0:dy/m}
+function jend(){jid=null;joy.x=joy.y=0;knob.style.transform=''}
+jel.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];jid=t.identifier;jmove(t)},{passive:false});
+jel.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jid)jmove(t)},{passive:false});
+['touchend','touchcancel'].forEach(ev=>jel.addEventListener(ev,e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jid)jend()},{passive:false}));
+const jb=document.getElementById('jump');
+['touchstart','touchend','touchcancel'].forEach(ev=>jb.addEventListener(ev,e=>{e.preventDefault();keys.Space=ev==='touchstart'}));
+
+const hit=(x,fy,z)=>boxes.some(b=>x+R>b.x0&&x-R<b.x1&&z+R>b.z0&&z-R<b.z1&&fy+HGT>b.y0+.01&&fy<b.y1-.01);
+// automatic step-up (like Minecraft): if the obstacle is shorter than STEP, you walk up onto it
+const STEP=1.3;
+// sneak (Shift): slower, lower camera, you don't fall off edges
+let sn=0,sneakOn=false;
+const supp=(x,z,fy)=>fy<=-H+.02||boxes.some(b=>x+R>b.x0&&x-R<b.x1&&z+R>b.z0&&z-R<b.z1&&Math.abs(b.y1-fy)<.02);
+function tryMove(nx,nz){
+  const feet=p.y-EYE;
+  if(!hit(nx,feet,nz))return !(sneakOn&&p.ground&&!supp(nx,nz,feet));
+  if(!p.ground)return false;
+  let up=-Infinity;
+  for(const b of boxes)if(nx+R>b.x0&&nx-R<b.x1&&nz+R>b.z0&&nz-R<b.z1&&b.y1>feet+.01&&b.y1-feet<=STEP)up=Math.max(up,b.y1);
+  if(up>-Infinity&&!hit(nx,up,nz)){p.y=up+EYE;return true}
+  return false;
+}
+const clock=new THREE.Clock(),lim=H-.6;
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
+const paused=start.style.display!=='none';sneakOn=!paused&&!!(keys.ShiftLeft||keys.ShiftRight);
+const f=Math.max(-1,Math.min(1,(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y)),r=Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x));
+const sp=(paused?0:7*dt)*(sneakOn?.35:1),sy=Math.sin(p.yaw),cy=Math.cos(p.yaw);
+let feet=p.y-EYE;
+// horizontal movement with collisions (one axis at a time so you can slide along obstacles)
+const nx=Math.max(-lim,Math.min(lim,p.x+(-sy*f+cy*r)*sp));if(tryMove(nx,p.z))p.x=nx;
+const nz=Math.max(-lim,Math.min(lim,p.z+(-cy*f-sy*r)*sp));if(tryMove(p.x,nz))p.z=nz;
+feet=p.y-EYE;
+// jump and gravity
+if(!paused&&keys.Space&&p.ground){p.vy=9;p.ground=false}
+p.vy-=20*dt;
+let nf=feet+p.vy*dt,onGround=false;
+if(nf<=-H){nf=-H;p.vy=0;onGround=true}
+for(const b of boxes){
+  if(p.x+R>b.x0&&p.x-R<b.x1&&p.z+R>b.z0&&p.z-R<b.z1){
+    if(p.vy<=0&&feet>=b.y1-.01&&nf<b.y1){nf=b.y1;p.vy=0;onGround=true}
+    else if(p.vy>0&&feet+HGT<=b.y0+.01&&nf+HGT>b.y0){nf=b.y0-HGT;p.vy=0}
+  }
+}
+if(nf+HGT>H-.1){nf=H-.1-HGT;p.vy=Math.min(p.vy,0)}
+p.ground=onGround;p.y=nf+EYE;
+sn+=((sneakOn?1:0)-sn)*Math.min(1,dt*12);cam.position.set(p.x,p.y-.35*sn,p.z);cam.rotation.set(p.pitch,p.yaw,0,'YXZ');
+// little cubes
+const t=performance.now()/1000;
+orbs.forEach((o,i)=>{
+  if(!o.visible){if(t>o.userData.back){place(o);o.visible=true;o.userData.exp=cfg.life?t+cfg.life:0}return}
+  if(o.userData.exp&&t>o.userData.exp){place(o);o.userData.exp=t+cfg.life}
+  o.rotation.x=t;o.rotation.y=t*1.3;o.position.y=o.userData.by+Math.sin(t*2+i)*.15;
+  const dx=o.position.x-p.x,dy=o.position.y-(p.y-.8),dz=o.position.z-p.z;
+  if(dx*dx+dy*dy+dz*dz<cfg.r2){o.visible=false;o.userData.back=t+cfg.back;hud.textContent=++got;saveRun();if(got>(best[curK]||0)){bes
