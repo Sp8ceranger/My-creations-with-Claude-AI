@@ -69,10 +69,6 @@ Projet en cours, créé avec Claude (Anthropic). Le code généré et le mode en
 
 ### LED Matrix Editor
 
-The English version is the file [`LED_Matrix_Editor_EN.html`](./LED%20Matrix%20Editor/LED_Matrix_Editor_EN.html) in the `LED Matrix Editor/` folder.
-
-**How to open it:** GitHub shows `.html` files as code, so open the file, click the download button, then open the downloaded file in Chrome, Edge or Opera GX.
-
 > 🇫🇷 The page hosted online (link below) is in French only.
 > [Open the French version](https://claude.ai/artifact/3oxR1C1TVV1f1pbEbNKwxc)
 
