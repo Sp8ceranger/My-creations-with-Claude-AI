@@ -1,3 +1,7 @@
+# my-creations-with-Claude-AI
+
+Mes créations avec Claude IA · My creations with Claude AI
+
 **[🇫🇷 Français](#-français) · [🇬🇧 English](#-english)**
 
 ---
@@ -9,6 +13,8 @@
 [**Ouvrir l'éditeur de matrice LED**](https://claude.ai/artifact/3oxR1C1TVV1f1pbEbNKwxc)
 
 Une page web pour dessiner une image, une animation ou un texte défilant sur une matrice LED, puis récupérer le code Arduino (`.ino`) prêt à copier-coller.
+
+> 🇬🇧 **Version anglaise** : le fichier [`LED_Matrix_Editor_EN.html`](./LED%20Matrix%20Editor/LED_Matrix_Editor_EN.html) se trouve dans le dossier `LED Matrix Editor/`. Ouvre-le, clique sur le bouton de téléchargement, puis ouvre le fichier téléchargé dans Chrome, Edge ou Opera GX.
 
 **Cartes prises en charge**
 
@@ -65,9 +71,14 @@ Projet en cours, créé avec Claude (Anthropic). Le code généré et le mode en
 
 ### LED Matrix Editor
 
-[**Open the LED Matrix Editor**](https://claude.ai/artifact/3oxR1C1TVV1f1pbEbNKwxc)
+The English version is the file [`LED_Matrix_Editor_EN.html`](./LED%20Matrix%20Editor/LED_Matrix_Editor_EN.html) in the `LED Matrix Editor/` folder.
 
-A web page to draw an image, an animation or a scrolling text on an LED matrix, then get the Arduino (`.ino`) code ready to copy and paste. The interface is currently in French only; use your browser's translation feature if needed.
+**How to open it:** GitHub shows `.html` files as code, so open the file, click the download button, then open the downloaded file in Chrome, Edge or Opera GX.
+
+> 🇫🇷 The page hosted online (link below) is in French only.
+> [Open the French version](https://claude.ai/artifact/3oxR1C1TVV1f1pbEbNKwxc)
+
+A web page to draw an image, an animation or a scrolling text on an LED matrix, then get the Arduino (`.ino`) code ready to copy and paste.
 
 **Supported boards**
 
@@ -78,9 +89,9 @@ A web page to draw an image, an animation or a scrolling text on an LED matrix, 
 
 **Features**
 
-- **Code for image**: pixel-by-pixel drawing, suggested color palette, eraser, invert, clear.
-- **Code for text**: scrolling text with adjustable delay (accents are removed; 3×5 font on XIAO, 5×7 on R4).
-- **Code for animation**: several frames (add, duplicate, delete, move), playback in the page, adjustable frame duration.
+- **Image code**: pixel-by-pixel drawing, suggested color palette, eraser, invert, clear.
+- **Text code**: scrolling text with adjustable delay (accents are removed; 3×5 font on XIAO, 5×7 on R4).
+- **Animation code**: several frames (add, duplicate, delete, move), playback in the page, adjustable frame duration.
 - Global brightness, per-pixel intensity, zigzag wiring and pin selection (D0 to D10) for the XIAO.
 - Live preview on the board over USB (see below).
 - The list of **libraries to install** adapts to the selected board and mode.
@@ -90,22 +101,29 @@ A web page to draw an image, an animation or a scrolling text on an LED matrix, 
 
 1. Pick your board, then the mode (image, text or animation).
 2. Draw or type your text, then set the color, brightness and delay.
-3. Install the libraries listed in the "Bibliothèques à installer" card.
-4. Click **Copier** (Copy), paste the code into the Arduino IDE, then upload it.
+3. Install the libraries listed in the "Libraries to install" card.
+4. Click **Copy**, paste the code into the Arduino IDE, then upload it.
 
 **Libraries and boards**
 
-See the table in the French section above (same links).
+| Need | Link |
+|---|---|
+| Adafruit NeoPixel | <https://github.com/adafruit/Adafruit_NeoPixel> |
+| Adafruit GFX Library | <https://github.com/adafruit/Adafruit-GFX-Library> |
+| Adafruit NeoMatrix | <https://github.com/adafruit/Adafruit_NeoMatrix> |
+| ArduinoGraphics | <https://github.com/arduino-libraries/ArduinoGraphics> |
+| "Arduino UNO R4 Boards" package | <https://github.com/arduino/ArduinoCore-renesas> |
+| "esp32" package (Espressif) | <https://github.com/espressif/arduino-esp32> |
 
 **Live view on the board (USB)**
 
-The "Voir en direct sur la carte" button shows your drawing on the matrix while you edit it, without uploading every time.
+The "Live view on the board" button shows your drawing on the matrix while you edit it, without uploading every time.
 
 1. Install the **loader** (code provided in the window) on your board once.
-2. Plug in the board over USB, close the Arduino IDE serial monitor, then click "Connecter la carte" (Connect).
-3. The image updates automatically. For text, click "Envoyer le texte" (Send the text).
+2. Plug in the board over USB, close the Arduino IDE serial monitor, then click "Connect the board".
+3. The image updates automatically. For text, click "Send text".
 
-Notes: you need a Web Serial compatible browser (**Chrome, Edge or Opera GX**, on a computer). On the XIAO, enable `Tools > USB CDC On Boot > Enabled` before uploading the loader. If the hosted page is refused USB access, open the HTML file directly on your computer. Animations are not sent live.
+Notes: you need a Web Serial compatible browser (**Chrome, Edge or Opera GX**, on a computer). On the XIAO, enable `Tools > USB CDC On Boot > Enabled` before uploading the loader. Animations are not sent live.
 
 **Project status**
 
