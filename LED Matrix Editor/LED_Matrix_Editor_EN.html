@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- luminosite = buf 340 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>LED Matrix Editor</title>
+<meta name="claude:search" content="LED matrix editor for the XIAO ESP32 (6×10 RGB matrix) and the Arduino UNO R4 WiFi (12×8). Draw an image pixel by pixel (color and intensity per pixel on XIAO), build a multi-frame animation or write a scrolling text, and the page generates Arduino (.ino) code to copy, with the libraries to install. Live preview on the board over USB (Chrome, Edge). Light or dark theme. Also known as LED matrix code generator or LED pixel art.">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1b1f24;--muted:#6b7280;--border:#d5d9e0;--off:#e3e6eb;--on:#ff3b30 /* orange: #ff9f1a  red: #ff3b30 */;--accent:#2563eb;--code-bg:#0f172a;--code-text:#e2e8f0; 
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0f14;--card:#151b23;--text:#e6eaf0;--muted:#94a3b8;--border:#2a323d;--off:#262e39;--accent:#60a5fa;--code-bg:#05080c}}
+:root[data-theme="dark"]{--bg:#0b0f14;--card:#151b23;--text:#e6eaf0;--muted:#94a3b8;--border:#2a323d;--off:#262e39;--accent:#60a5fa;--code-bg:#05080c}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.top h1{margin:0}
+#theme{padding:8px 12px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
+[hidden]{display:none!important}
+html{touch-action:manipulation;color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:1.25rem;margin:0 0 12px}
+.modes{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.mode{flex:1;min-width:140px;padding:12px;border:2px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.mode.active{border-color:var(--accent);color:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (max-width:760px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+.info{font-size:.85rem;color:var(--muted);margin:0 0 10px}
+#grid{display:grid;gap:5px;touch-action:none;user-select:none;-webkit-user-select:none}
+.led{aspect-ratio:1;border-radius:50%;border:none;background:var(--off);padding:0;cursor:pointer;transition:background .08s,box-shadow .08s}
+.led.on{background:var(--on);box-shadow:0 0 0 2px #000,0 0 8px var(--on)}
+.led.c{box-shadow:0 0 0 2px #000,0 0 8px var(--c)}
+.tools{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.tools button{padding:8px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;font:inherit;cursor:pointer}
+.opt{display:flex;gap:6px;align-items:center;font-size:.9rem}
+.pal{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:.9rem}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);padding:0;cursor:pointer}
+.sw.erase{background:repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 0 0/12px 12px}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.bri{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.9rem}
+.bri{flex-wrap:wrap}
+.bri input{width:220px;max-width:100%;flex:none}
+.opt input[type=color]{width:32px;height:28px;border:none;padding:0;background:none}
+pre{margin:0;background:var(--code-bg);color:var(--code-text);padding:12px;border-radius:8px;overflow-x:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:70vh}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.head strong{font-size:.95rem}
+#copy{padding:6px 12px;border:none;background:var(--accent);color:#fff;border-radius:8px;font:inherit;cursor:pointer}
+.seg{display:flex;margin-bottom:12px}
+.seg button{flex:1;padding:8px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.seg button:first-child{border-radius:8px 0 0 8px}
+.seg button:last-child{border-radius:0 8px 8px 0;border-left:none}
+.seg button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.txtrow{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-top:12px}
+#txt{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;font:inherit}
+.libs{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.libs a{color:var(--accent);font-weight:600;word-break:break-word}
+.libs small{display:block;color:var(--muted)}
+.libhint{margin:10px 0 0;color:var(--muted);font-size:.85rem}
+.live{margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.live button,.mbtns button,.modal li button{padding:8px 14px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.live button.main,.mbtns button.main,.modal li button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.dot{color:#16a34a;font-weight:600}
+.bri select{padding:6px 8px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;font:inherit}
+.seg button:not(:first-child){border-left:none}
+.frames{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.frames button{min-width:36px;padding:6px 8px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;font:inherit;cursor:pointer}
+.frames button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.warn{color:#dc2626;font-weight:600;font-size:.9rem}
+.live button:disabled{opacity:.5;cursor:not-allowed}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 10px;font-size:1.1rem}
+.modal ol{padding-left:20px;margin:0 0 12px;display:flex;flex-direction:column;gap:12px}
+.modal details{margin:8px 0}
+.modal pre{max-height:240px}
+.modal small{display:block;color:var(--muted);margin-top:4px}
+.mbtns{display:flex;gap:8px;flex-wrap:wrap}
+#liveStatus{min-height:1.2em;font-size:.9rem;color:var(--muted);margin:0 0 12px}
+</style>
+</head>
+<body>
+<div class="top"><h1>LED Matrix Editor</h1><div><span>Inactive theme: </span><button id="theme" type="button"></button></div></div>
+<div class="modes">
+  <button class="mode active" data-mode="xiao">XIAO ESP32</button>
+  <button class="mode" data-mode="r4">Arduino UNO R4 WiFi</button>
+</div>
+<div class="layout">
+  <div class="card">
+    <div class="seg" id="typeOpt">
+      <button type="button" data-type="image" class="active">Image code</button>
+      <button type="button" data-type="text">Text code</button>
+      <button type="button" data-type="anim">Animation code</button>
+    </div>
+    <p class="info" id="info"></p>
+    <div id="grid"></div>
+    <div id="animOpt" hidden>
+      <div class="frames" id="frames"></div>
+      <div class="live"><button type="button" id="fAdd">+ Frame</button><button type="button" id="fDup">Duplicate</button><button type="button" id="fDel">Delete</button><button type="button" id="fLeft" aria-label="Move frame left">←</button><button type="button" id="fRight" aria-label="Move frame right">→</button><button type="button" id="playBtn" class="main">▶ Play</button></div>
+      <label class="bri">Frame duration <input type="range" id="fdel" min="50" max="1000" step="10" value="200"> <span id="fdelVal">200 ms</span></label>
+    </div>
+    <div id="textOpt" hidden>
+      <label class="txtrow">Text <input type="text" id="txt" value="HELLO" maxlength="60"></label>
+      <label class="bri">Delay <input type="range" id="spd" min="20" max="300" step="10" value="100"> <span id="spdVal">100 ms</span></label>
+    </div>
+    <div class="tools">
+      <button id="clear">Clear</button>
+      <button id="invert">Invert</button>
+      <label class="opt" id="colorOpt" hidden>Color <input type="color" id="color" value="#ff9f1a"></label>
+      <label class="opt" id="zigOpt" hidden><input type="checkbox" id="zig"> Zigzag wiring</label>
+    </div>
+    <div class="pal" id="palOpt" hidden><span>Suggested</span></div>
+    <label class="bri" id="briOpt" hidden>Brightness <input type="range" id="bri" min="0" max="100" value="12"> <span id="briVal">12 %</span></label>
+    <label class="bri" id="pixOpt" hidden>Pixel intensity <input type="range" id="pix" min="5" max="100" value="100"> <span id="pixVal">100 %</span></label>
+    <label class="bri" id="pinOpt" hidden>Matrix pin <select id="pin"><option value="D0">D0 (Seeed matrix)</option><option value="D1">D1</option><option value="D2">D2</option><option value="D3">D3</option><option value="D4">D4</option><option value="D5">D5</option><option value="D6">D6</option><option value="D7">D7</option><option value="D8">D8</option><option value="D9">D9</option><option value="D10">D10</option></select></label>
+    <div class="live" id="liveIdle"><button type="button" id="liveBtn">Live view on the board</button><span class="warn" id="liveNoUsb" hidden>Your browser does not support USB, use Chrome/Edge/Opera GX.</span></div>
+    <div class="live" id="liveOn" hidden><span class="dot">● Live</span><button type="button" id="liveSend" class="main" hidden>Send text</button><button type="button" id="liveStop">Disconnect</button></div>
+  </div>
+  <div class="card">
+    <div class="head"><strong>Libraries to install</strong></div>
+    <ul class="libs" id="libs"></ul>
+    <p class="libhint">Arduino IDE: Tools &gt; Manage Libraries (or Boards Manager for the board).</p>
+  </div>
+  <div class="card">
+    <div class="head"><strong id="fname">code.ino</strong><button id="copy">Copy</button></div>
+    <pre id="code"></pre>
+  </div>
+</div>
+
+<div class="overlay" id="liveModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="liveTitle">
+    <div id="liveSteps">
+      <h2 id="liveTitle">See your drawing live on the board</h2>
+      <ol>
+        <li><strong>Install the loader on the board</strong> (only once): copy it into the Arduino IDE, then upload it.
+          <small id="liveHint"></small>
+          <details><summary>Show the loader code</summary><pre id="loaderCode"></pre></details>
+          <button type="button" id="loaderCopy">Copy the loader</button></li>
+        <li><strong>Connect the board</strong>: plug it in over USB, close the Arduino IDE serial monitor, then click here and pick the port.<br><button type="button" id="liveConnect" class="main">Connect the board</button></li>
+        <li><strong>Draw</strong>: the image shows up live on the board. For text, click “Send text” when you like it.</li>
+      </ol>
+      <p id="liveStatus" role="status"></p>
+      <div class="mbtns"><button type="button" id="liveClose">Close</button></div>
+    </div>
+  </div>
+</div>
+<script type="text/plain" id="loaderXiao">
+// LOADER for the Seeed Studio XIAO ESP32 + 6x10 RGB matrix
+// Upload it once: it shows what the editor sends over USB.
+// Arduino IDE: Tools > USB CDC On Boot > Enabled
+// Libraries: Adafruit GFX Library, Adafruit NeoPixel
+#include <Adafruit_GFX.h>
+#include <Adafruit_NeoPixel.h>
+#include <Fonts/TomThumb.h>
+
+#define PIN_MATRIX D0
+#define COLS 10
+#define ROWS 6
+
+Adafruit_NeoPixel strip(COLS * ROWS, PIN_MATRIX, NEO_GRB + NEO_KHZ800);
+GFXcanvas1 canvas(COLS, ROWS);
+
+bool zigzag = false;
+bool textMode = false;
+String message;
+uint32_t textColor = 0xFF9F1A;
+int delayMs = 100;
+int posX = COLS;
+int textWidth = 0;
+unsigned long lastStep = 0;
+char buf[600];
+int bufLen = 0;
+
+int ledIndex(int x, int y) {
+  int col = (zigzag && (y % 2)) ? (COLS - 1 - x) : x;
+  return y * COLS + col;
+}
+
+uint32_t readHex(const char* s, int n) {
+  uint32_t v = 0;
+  for (int i = 0; i < n; i++) {
+    char c = s[i];
+    v <<= 4;
+    if (c >= '0' && c <= '9') v |= c - '0';
+    else if (c >= 'a' && c <= 'f') v |= c - 'a' + 10;
+    else if (c >= 'A' && c <= 'F') v |= c - 'A' + 10;
+  }
+  return v;
+}
+
+void drawText() {
+  canvas.fillScreen(0);
+  canvas.setCursor(posX, 5);
+  canvas.print(message);
+  strip.clear();
+  for (int y = 0; y < ROWS; y++) {
+    for (int x = 0; x < COLS; x++) {
+      if (canvas.getPixel(x, y)) strip.setPixelColor(ledIndex(x, y), textColor);
+    }
+  }
+  strip.show();
+}
+
+// Commands: Z0/Z1 (zigzag), B<0-255> (brightness),
+// P<60 RRGGBB colors> (image), T<delay>,<RRGGBB>,<text> (scrolling text)
+void handleLine(char* l) {
+  char cmd = l[0];
+  char* arg = l + 1;
+  if (cmd == 'Z') {
+    zigzag = (arg[0] == '1');
+  } else if (cmd == 'B') {
+    strip.setBrightness(atoi(arg));
+  } else if (cmd == 'P') {
+    if (strlen(arg) < COLS * ROWS * 6) return;
+    textMode = false;
+    for (int y = 0; y < ROWS; y++) {
+      for (int x = 0; x < COLS; x++) {
+        strip.setPixelColor(ledIndex(x, y), readHex(arg + (y * COLS + x) * 6, 6));
+      }
+    }
+    strip.show();
+  } else if (cmd == 'T') {
+    char* v1 = strchr(arg, ',');
+    if (!v1) return;
+    *v1 = 0;
+    char* v2 = strchr(v1 + 1, ',');
+    if (!v2) return;
+    *v2 = 0;
+    delayMs = atoi(arg);
+    textColor = readHex(v1 + 1, 6);
+    message = String(v2 + 1);
+    int16_t x1, y1;
+    uint16_t w, h;
+    canvas.getTextBounds(message, 0, 0, &x1, &y1, &w, &h);
+    textWidth = w;
+    posX = COLS;
+    textMode = true;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  canvas.setFont(&TomThumb);
+  canvas.setTextWrap(false);
+  strip.begin();
+  strip.setBrightness(30);
+  strip.show();
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\n') {
+      buf[bufLen] = 0;
+      if (bufLen > 0) handleLine(buf);
+      bufLen = 0;
+    } else if (c != '\r' && bufLen < (int)sizeof(buf) - 1) {
+      buf[bufLen++] = c;
+    }
+  }
+  if (textMode && millis() - lastStep >= (unsigned long)delayMs) {
+    lastStep = millis();
+    drawText();
+    posX--;
+    if (posX < -textWidth) posX = COLS;
+  }
+}
+</script>
+<script type="text/plain" id="loaderR4">
+// LOADER for the Arduino UNO R4 WiFi (12x8 matrix)
+// Upload it once: it shows what the editor sends over USB.
+// Library: ArduinoGraphics
+#include "ArduinoGraphics.h"   // must come before Arduino_LED_Matrix.h
+#include "Arduino_LED_Matrix.h"
+
+ArduinoLEDMatrix matrix;
+
+uint32_t frame[3];
+String message = "";
+int delayMs = 100;
+char buf[300];
+int bufLen = 0;
+
+// Commands: P<word0>,<word1>,<word2> (image, in hexadecimal)
+// T<delay>,<text> (scrolling text)
+void handleLine(char* l) {
+  char cmd = l[0];
+  char* arg = l + 1;
+  if (cmd == 'P') {
+    if (strchr(arg, ',') == NULL) return;
+    char* fin;
+    frame[0] = strtoul(arg, &fin, 16);
+    frame[1] = strtoul(fin + 1, &fin, 16);
+    frame[2] = strtoul(fin + 1, &fin, 16);
+    message = "";
+    matrix.loadFrame(frame);
+  } else if (cmd == 'T') {
+    char* v = strchr(arg, ',');
+    if (!v) return;
+    *v = 0;
+    delayMs = atoi(arg);
+    message = String(v + 1);
+  }
+}
+
+void readSerial() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\n') {
+      buf[bufLen] = 0;
+      if (bufLen > 0) handleLine(buf);
+      bufLen = 0;
+    } else if (c != '\r' && bufLen < (int)sizeof(buf) - 1) {
+      buf[bufLen++] = c;
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  matrix.begin();
+}
+
+void loop() {
+  readSerial();
+  if (message.length() > 0) {
+    matrix.beginDraw();
+    matrix.stroke(0xFFFFFFFF);
+    matrix.textScrollSpeed(delayMs);
+    matrix.textFont(Font_5x7);
+    matrix.beginText(0, 1, 0xFFFFFF);
+    matrix.println(message);
+    matrix.endText(SCROLL_LEFT);
+    matrix.endDraw();
+  }
+}
+</script>
+<script>
+var DEFAULT_BRIGHTNESS = 75; // default brightness, from 0 to 100
+
+document.getElementById("bri").value = DEFAULT_BRIGHTNESS;
+document.getElementById("briVal").textContent = DEFAULT_BRIGHTNESS + " %";
+var MODES = {
+  r4:   {cols:12, rows:8,  info:"12×8 matrix built into the UNO R4 WiFi (red/white LEDs). Click or drag to draw."},
+  xiao: {cols:10, rows:6,  info:"Seeed Studio 6×10 RGB matrix (60 WS2812) for XIAO, connected to D0. Pick a color, then click or drag to draw: each pixel can have its own color and its own intensity (“Pixel intensity” slider before painting). Painting a pixel with the same color turns it off, or use the “transparent” swatch to erase."}
+};
+var mode = "xiao";
+var kind = "image"; // "image", "text" or "anim" (applies to both boards)
+var TEXT_INFO = "Text mode: type your text, then set the color, brightness and scroll delay (smaller = faster). No preview here, the text scrolls on the matrix. 3×5 font: accents are removed.";
+var TEXT_INFO_R4 = "Text mode: type your text and set the scroll delay (smaller = faster). No preview here, the text scrolls on the matrix. Accents are removed.";
+var data = {r4:new Array(96).fill(0), xiao:new Array(60).fill(0)};
+var gridEl = document.getElementById("grid");
+var codeEl = document.getElementById("code");
+var painting = null;
+
+function hex8(n){ return ("00000000" + (n >>> 0).toString(16).toUpperCase()).slice(-8); }
+
+function buildGrid(){
+  bindData();
+  var m = MODES[mode];
+  gridEl.innerHTML = "";
+  gridEl.style.gridTemplateColumns = "repeat(" + m.cols + ",1fr)";
+  gridEl.style.width = (m.cols / 12 * 100) + "%";
+  gridEl.style.maxWidth = (m.cols * 44) + "px";
+  for (var i = 0; i < m.cols * m.rows; i++){
+    var b = document.createElement("button");
+    b.className = "led";
+    b.dataset.i = i;
+    paint(b, data[mode][i]);
+    b.setAttribute("aria-label", "LED " + (i + 1));
+    gridEl.appendChild(b);
+  }
+  updateUI();
+  applyBri();
+  generate();
+}
+
+var LIB_NEOPIXEL = {name:"Adafruit NeoPixel", note:"Library", url:"https://github.com/adafruit/Adafruit_NeoPixel"};
+var LIB_GFX = {name:"Adafruit GFX Library", note:"Library", url:"https://github.com/adafruit/Adafruit-GFX-Library"};
+var LIB_NEOMATRIX = {name:"Adafruit NeoMatrix", note:"Library", url:"https://github.com/adafruit/Adafruit_NeoMatrix"};
+var LIB_ARDUINOGFX = {name:"ArduinoGraphics", note:"Library", url:"https://github.com/arduino-libraries/ArduinoGraphics"};
+var LIB_R4 = {name:"Arduino UNO R4 Boards", note:"Board (Boards Manager), includes Arduino_LED_Matrix", url:"https://github.com/arduino/ArduinoCore-renesas"};
+var LIB_ESP32 = {name:"esp32 by Espressif", note:"Board (Boards Manager) for XIAO ESP32 boards (S3, C3, C6…)", url:"https://github.com/espressif/arduino-esp32"};
+var LIBS = {
+  r4_image:   [LIB_R4],
+  r4_text:    [LIB_R4, LIB_ARDUINOGFX],
+  xiao_image: [LIB_ESP32, LIB_NEOPIXEL],
+  xiao_text:  [LIB_ESP32, LIB_GFX, LIB_NEOMATRIX, LIB_NEOPIXEL],
+  r4_anim:    [LIB_R4],
+  xiao_anim:  [LIB_ESP32, LIB_NEOPIXEL]
+};
+
+function renderLibs(){
+  var ul = document.getElementById("libs");
+  ul.textContent = "";
+  LIBS[mode + "_" + kind].forEach(function(l){
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = l.name;
+    var n = document.createElement("small");
+    n.textContent = l.note;
+    li.appendChild(a); li.appendChild(n); ul.appendChild(li);
+  });
+}
+
+function updateUI(){
+  var xiao = mode === "xiao", text = kind === "text";
+  document.getElementById("info").textContent = text ? (xiao ? TEXT_INFO : TEXT_INFO_R4) : MODES[mode].info;
+  document.querySelectorAll("#typeOpt button").forEach(function(b){ b.classList.toggle("active", b.dataset.type === kind); });
+  gridEl.hidden = text;
+  document.getElementById("textOpt").hidden = !text;
+  document.getElementById("clear").hidden = text;
+  document.getElementById("invert").hidden = text;
+  document.getElementById("eraseSw").hidden = text;
+  document.getElementById("colorOpt").hidden = !xiao;
+  document.getElementById("zigOpt").hidden = !xiao;
+  document.getElementById("briOpt").hidden = !xiao;
+  document.getElementById("pinOpt").hidden = !xiao;
+  document.getElementById("animOpt").hidden = kind !== "anim";
+  if (kind === "anim") renderFrames();
+  document.getElementById("pixOpt").hidden = !(xiao && !text);
+  document.getElementById("palOpt").hidden = !xiao;
+  renderLibs();
+  liveRefresh();
+  document.getElementById("fname").textContent = kind === "anim" ? (mode === "r4" ? "arduino_uno_r4_animation.ino" : "xiao_esp32_animation.ino") : mode === "r4" ? (text ? "arduino_uno_r4_text.ino" : "arduino_uno_r4_matrix.ino") : (text ? "xiao_esp32_text.ino" : "xiao_esp32_matrix.ino");
+}
+
+function cString(s){
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function paint(el, v){
+  if (mode === "xiao"){
+    el.classList.remove("on");
+    el.classList.toggle("c", !!v);
+    el.style.background = v || "";
+    el.style.setProperty("--c", v || "transparent");
+  } else {
+    el.classList.toggle("on", !!v);
+  }
+}
+
+function applyBri(){
+  var v = +document.getElementById("bri").value;
+  document.getElementById("briVal").textContent = v + " %";
+  gridEl.style.opacity = mode === "xiao" ? (0.25 + 0.75 * v / 100).toFixed(2) : 1;
+}
+
+var eraser = false;
+var PALETTE = ["#ff9f1a","#ff0000","#00c853","#2979ff","#ffeb3b","#aa00ff","#00e5ff","#ffffff"];
+(function(){
+  var pal = document.getElementById("palOpt");
+  PALETTE.forEach(function(c, k){
+    var b = document.createElement("button");
+    b.className = "sw"; b.style.background = c; b.dataset.c = c;
+    b.setAttribute("aria-label", k === 0 ? "Orange (default)" : c);
+    b.title = k === 0 ? "Orange (default)" : c;
+    b.addEventListener("click", function(){
+      eraser = false; document.getElementById("color").value = c; markSwatches();
+    });
+    pal.appendChild(b);
+  });
+  var e = document.createElement("button");
+  e.className = "sw erase"; e.id = "eraseSw";
+  e.setAttribute("aria-label", "Transparent (erases)"); e.title = "Transparent (erases)";
+  e.addEventListener("click", function(){ eraser = true; markSwatches(); });
+  pal.appendChild(e);
+})();
+function markSwatches(){
+  var cur = document.getElementById("color").value.toLowerCase();
+  document.querySelectorAll(".sw").forEach(function(b){ b.classList.toggle("sel", eraser ? b.id === "eraseSw" : b.dataset.c === cur); });
+}
+
+function paintColor(){
+  var c = currentColor(), k = document.getElementById("pix").value / 100;
+  function ch(i){ return ("0" + Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16)).slice(-2); }
+  return "#" + ch(1) + ch(3) + ch(5);
+}
+
+function currentColor(){ return document.getElementById("color").value.toLowerCase(); }
+
+function setLed(i, v){
+  if (data[mode][i] === v) return;
+  data[mode][i] = v;
+  paint(gridEl.children[i], v);
+  generate();
+}
+
+gridEl.addEventListener("pointerdown", function(e){
+  var t = e.target.closest(".led"); if (!t) return;
+  e.preventDefault();
+  var i = +t.dataset.i;
+  if (mode === "xiao") painting = (eraser || data.xiao[i] === paintColor()) ? 0 : paintColor();
+  else painting = data[mode][i] ? 0 : 1;
+  setLed(i, painting);
+});
+gridEl.addEventListener("pointermove", function(e){
+  if (painting === null) return;
+  var el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el && el.classList && el.classList.contains("led") && gridEl.contains(el)) setLed(+el.dataset.i, painting);
+});
+window.addEventListener("pointerup", function(){ painting = null; });
+window.addEventListener("pointercancel", function(){ painting = null; });
+
+function generate(){
+  var m = MODES[mode], d = data[mode], out = "";
+  if (kind === "anim"){
+    out = genAnim();
+  } else if (mode === "r4" && kind === "text"){
+    out = [
+      '// This code is compatible with the Arduino UNO R4 WiFi',
+      '// with its built-in 12x8 red/white LED matrix',
+      '// (this code was generated by Claude AI (claude.ai)).',
+      '',
+      '// Library to install: ArduinoGraphics',
+      '#include "ArduinoGraphics.h"   // must come before Arduino_LED_Matrix.h',
+      '#include "Arduino_LED_Matrix.h"',
+      '',
+      'ArduinoLEDMatrix matrix;',
+      '',
+      '#define DELAY_MS ' + document.getElementById("spd").value + '   // pause between two shifts (smaller = faster)',
+      '',
+      'const char message[] = "' + cString(document.getElementById("txt").value) + '";',
+      '',
+      'void setup() {',
+      '  matrix.begin();',
+      '}',
+      '',
+      'void loop() {',
+      '  matrix.beginDraw();',
+      '  matrix.stroke(0xFFFFFFFF);',
+      '  matrix.textScrollSpeed(DELAY_MS);',
+      '  matrix.textFont(Font_5x7);',
+      '  matrix.beginText(0, 1, 0xFFFFFF);',
+      '  matrix.println(message);',
+      '  matrix.endText(SCROLL_LEFT);',
+      '  matrix.endDraw();',
+      '}',
+      ''
+    ].join("\n");
+  } else if (mode === "r4"){
+    var words = [];
+    for (var w = 0; w < 3; w++){
+      var v = 0;
+      for (var b = 0; b < 32; b++) if (d[w * 32 + b]) v += Math.pow(2, 31 - b);
+      words.push("0x" + hex8(v));
+    }
+    out = '// This code is compatible with the Arduino UNO R4 WiFi\n// with its built-in 12x8 red/white LED matrix \n// (this code was generated by Claude AI (claude.ai)).\n\n' + '#include "Arduino_LED_Matrix.h"\n\n' +
+      'ArduinoLEDMatrix matrix;\n\n' +
+      '// 12x8 matrix: 96 bits, row by row\n' +
+      'const uint32_t frame[] = {\n  ' + words.join(",\n  ") + '\n};\n\n' +
+      'void setup() {\n  matrix.begin();\n  matrix.loadFrame(frame);\n}\n\n' +
+      'void loop() {\n}\n';
+  } else if (kind === "text") {
+    var zigT = document.getElementById("zig").checked;
+    var hx = currentColor();
+    var rr = parseInt(hx.slice(1, 3), 16), gg = parseInt(hx.slice(3, 5), 16), bb = parseInt(hx.slice(5, 7), 16);
+    var pct = document.getElementById("bri").value;
+    out = [
+      '// This code is compatible with the Seeed Studio XIAO ESP32 with',
+      '// its compatible 6x10 RGB LED matrix from Seeed Studio',
+      '// (this code was generated by Claude AI (claude.ai)).',
+      '',
+      '// Libraries to install: Adafruit GFX, Adafruit NeoMatrix, Adafruit NeoPixel',
+      '#include <Adafruit_GFX.h>',
+      '#include <Adafruit_NeoMatrix.h>',
+      '#include <Adafruit_NeoPixel.h>',
+      '#include <Fonts/TomThumb.h>',
+      '',
+      '#define PIN_MATRIX D0',
+      '#define COLS 10',
+      '#define ROWS 6',
+      '#define DELAY_MS ' + document.getElementById("spd").value + '   // pause between two shifts (smaller = faster)',
+      '',
+      'const char* message = "' + cString(document.getElementById("txt").value) + '";',
+      '',
+      'Adafruit_NeoMatrix matrix(COLS, ROWS, PIN_MATRIX,',
+      '  NEO_MATRIX_TOP + NEO_MATRIX_LEFT + NEO_MATRIX_ROWS + ' + (zigT ? "NEO_MATRIX_ZIGZAG" : "NEO_MATRIX_PROGRESSIVE") + ',',
+      '  NEO_GRB + NEO_KHZ800);',
+      '',
+      'int x = COLS;',
+      'int textWidth;',
+      '',
+      'void setup() {',
+      '  matrix.begin();',
+      '  matrix.setFont(&TomThumb);   // 3x5 font, fits the 6 rows',
+      '  matrix.setTextWrap(false);',
+      '  matrix.setBrightness(' + Math.round(pct * 255 / 100) + ');  // ' + pct + ' % (0-255)',
+      '  matrix.setTextColor(matrix.Color(' + rr + ', ' + gg + ', ' + bb + '));',
+      '',
+      '  int16_t x1, y1;',
+      '  uint16_t w, h;',
+      '  matrix.getTextBounds(message, 0, 0, &x1, &y1, &w, &h);',
+      '  textWidth = w;',
+      '}',
+      '',
+      'void loop() {',
+      '  matrix.fillScreen(0);',
+      '  matrix.setCursor(x, 5);      // 5 = baseline of the font',
+      '  matrix.print(message);',
+      '  matrix.show();',
+      '  x--;',
+      '  if (x < -textWidth) x = COLS;',
+      '  delay(DELAY_MS);',
+      '}',
+      ''
+    ].join("\n");
+  } else {
+    var zig = document.getElementById("zig").checked;
+    var rows = [];
+    for (var y = 0; y < m.rows; y++){
+      var line = [];
+      for (var x = 0; x < m.cols; x++){
+        var c = d[y * m.cols + x];
+        line.push(c ? "0x" + c.slice(1).toUpperCase() : "0x000000");
+      }
+      rows.push("  {" + line.join(", ") + "}");
+    }
+    out = '// This code is compatible with the Seeed Studio XIAO ESP32 with \n// its compatible 6x10 RGB LED matrix from Seeed Studio \n// (this code was generated by Claude AI (claude.ai)).\n\n' + '#include <Adafruit_NeoPixel.h>\n\n' +
+      '#define PIN_MATRIX D0\n#define COLS 10\n#define ROWS 6\n#define ZIGZAG ' + (zig ? "true" : "false") + '\n\n' +
+      'Adafruit_NeoPixel strip(COLS * ROWS, PIN_MATRIX, NEO_GRB + NEO_KHZ800);\n\n' +
+      '// Color of each pixel in 0xRRGGBB format (0x000000 = off)\n' +
+      'const uint32_t image[ROWS][COLS] = {\n' + rows.join(",\n") + '\n};\n\n' +
+      'void setup() {\n  strip.begin();\n  strip.setBrightness(' + Math.round(document.getElementById("bri").value * 255 / 100) + ');  // ' + document.getElementById("bri").value + ' % (0-255)\n\n' +
+      '  for (int y = 0; y < ROWS; y++) {\n' +
+      '    for (int x = 0; x < COLS; x++) {\n' +
+      '      int col = (ZIGZAG && (y % 2)) ? (COLS - 1 - x) : x;\n' +
+      '      strip.setPixelColor(y * COLS + col, image[y][x]);\n' +
+      '    }\n  }\n  strip.show();\n}\n\n' +
+      'void loop() {\n}\n';
+  }
+  if (mode === "xiao") out = out.replace("#define PIN_MATRIX D0", "#define PIN_MATRIX " + document.getElementById("pin").value);
+  codeEl.textContent = out;
+  liveAuto();
+}
+
+document.querySelectorAll(".mode").forEach(function(b){
+  b.addEventListener("click", function(){
+    mode = b.dataset.mode;
+    document.querySelectorAll(".mode").forEach(function(x){ x.classList.toggle("active", x === b); });
+    buildGrid();
+  });
+});
+document.getElementById("clear").addEventListener("click", function(){ data[mode].fill(0); buildGrid(); });
+document.getElementById("invert").addEventListener("click", function(){ data[mode] = data[mode].map(function(v){ return v ? 0 : (mode === "xiao" ? paintColor() : 1); }); buildGrid(); });
+document.getElementById("color").addEventListener("input", function(){ eraser = false; markSwatches(); generate(); });
+document.getElementById("pin").addEventListener("change", generate);
+document.getElementById("pix").addEventListener("input", function(){ document.getElementById("pixVal").textContent = this.value + " %"; });
+document.getElementById("bri").addEventListener("input", function(){ applyBri(); generate(); });
+document.getElementById("zig").addEventListener("change", generate);
+document.getElementById("copy").addEventListener("click", function(){
+  var btn = this, txt = codeEl.textContent;
+  function done(){ btn.textContent = "Copied ✓"; setTimeout(function(){ btn.textContent = "Copy"; }, 1500); }
+  function fallback(){
+    var r = document.createRange(); r.selectNodeContents(codeEl);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand("copy"); done(); } catch (e) {}
+  }
+  try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }
+});
+
+(function(){
+  var root = document.documentElement, btn = document.getElementById("theme");
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  try { var saved = localStorage.getItem("theme"); if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved); } catch (e) {}
+  function effective(){ return root.getAttribute("data-theme") || (mq.matches ? "dark" : "light"); }
+  function label(){ btn.textContent = effective() === "dark" ? "☀️ White" : "🌙 Black"; }
+  btn.addEventListener("click", function(){
+    var next = effective() === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    label();
+  });
+  label();
+})();
+document.querySelectorAll("#typeOpt button").forEach(function(b){
+  b.addEventListener("click", function(){
+    kind = b.dataset.type;
+    if (kind === "text"){ eraser = false; markSwatches(); }
+    stopPlay(); buildGrid();
+  });
+});
+document.getElementById("txt").addEventListener("input", generate);
+document.getElementById("spd").addEventListener("input", function(){
+  document.getElementById("spdVal").textContent = this.value + " ms"; generate();
+});
+// ===== Mode animation =====
+var frames = {r4: [], xiao: []}, curF = {r4: 0, xiao: 0}, imgSaved = {}, bound = {r4: "image", xiao: "image"}, playT = null;
+
+function blankFrame(m){ return new Array(MODES[m].cols * MODES[m].rows).fill(0); }
+
+// In animation mode, data[mode] points to the current frame; otherwise to the single drawing.
+function bindData(){
+  ["r4", "xiao"].forEach(function(m){
+    var want = (m === mode && kind === "anim") ? "anim" : "image";
+    if (bound[m] === want) return;
+    if (want === "anim"){
+      imgSaved[m] = data[m];
+      if (!frames[m].length) frames[m] = [blankFrame(m)];
+      data[m] = frames[m][curF[m]];
+    } else {
+      data[m] = imgSaved[m];
+    }
+    bound[m] = want;
+  });
+  if (kind === "anim") frames[mode][curF[mode]] = data[mode];
+}
+
+function paintGrid(f){ for (var i = 0; i < gridEl.children.length; i++) paint(gridEl.children[i], f[i]); }
+
+function stopPlay(){
+  if (!playT) return;
+  clearInterval(playT); playT = null;
+  document.getElementById("playBtn").textContent = "▶ Play";
+  if (kind === "anim") paintGrid(frames[mode][curF[mode]]);
+}
+
+function startPlay(){
+  var k = 0, list = frames[mode];
+  document.getElementById("playBtn").textContent = "■ Stop";
+  playT = setInterval(function(){ paintGrid(list[k]); k = (k + 1) % list.length; }, +document.getElementById("fdel").value);
+}
+
+function renderFrames(){
+  var box = document.getElementById("frames");
+  box.textContent = "";
+  frames[mode].forEach(function(f, k){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = k + 1;
+    b.setAttribute("aria-label", "Frame " + (k + 1));
+    b.className = k === curF[mode] ? "sel" : "";
+    b.addEventListener("click", function(){ frameGo(k); });
+    box.appendChild(b);
+  });
+}
+
+function frameGo(k){
+  stopPlay();
+  curF[mode] = k;
+  data[mode] = frames[mode][k];
+  buildGrid();
+}
+
+function frameOp(op){
+  var list = frames[mode], c = curF[mode];
+  stopPlay();
+  if (op === "add") { list.splice(c + 1, 0, blankFrame(mode)); c++; }
+  else if (op === "dup") { list.splice(c + 1, 0, list[c].slice()); c++; }
+  else if (op === "del" && list.length > 1) { list.splice(c, 1); c = Math.min(c, list.length - 1); }
+  else if (op === "left" && c > 0) { var a = list[c]; list[c] = list[c - 1]; list[c - 1] = a; c--; }
+  else if (op === "right" && c < list.length - 1) { var b = list[c]; list[c] = list[c + 1]; list[c + 1] = b; c++; }
+  frameGo(c);
+}
+
+function r4Words(f){
+  var out = [];
+  for (var w = 0; w < 3; w++){
+    var v = 0;
+    for (var b = 0; b < 32; b++) if (f[w * 32 + b]) v += Math.pow(2, 31 - b);
+    out.push(hex8(v));
+  }
+  return out;
+}
+
+function genAnim(){
+  var fr = frames[mode], n = fr.length, delay = document.getElementById("fdel").value;
+  if (mode === "r4"){
+    var rows = fr.map(function(f){ return "  {0x" + r4Words(f).join(", 0x") + "}"; });
+    return [
+      "// This code is compatible with the Arduino UNO R4 WiFi",
+      "// with its built-in 12x8 red/white LED matrix",
+      "// (this code was generated by Claude AI (claude.ai)).",
+      "",
+      '#include "Arduino_LED_Matrix.h"',
+      "",
+      "ArduinoLEDMatrix matrix;",
+      "",
+      "#define NUM_FRAMES " + n,
+      "#define DELAY_MS " + delay + "   // duration of one frame in milliseconds",
+      "",
+      "const uint32_t images[NUM_FRAMES][3] = {",
+      rows.join(",\n"),
+      "};",
+      "",
+      "void setup() {",
+      "  matrix.begin();",
+      "}",
+      "",
+      "void loop() {",
+      "  for (int n = 0; n < NUM_FRAMES; n++) {",
+      "    matrix.loadFrame(images[n]);",
+      "    delay(DELAY_MS);",
+      "  }",
+      "}",
+      ""
+    ].join("\n");
+  }
+  var zig = document.getElementById("zig").checked, pct = document.getElementById("bri").value;
+  var imgs = fr.map(function(f){
+    var rws = [];
+    for (var y = 0; y < 6; y++){
+      var line = [];
+      for (var x = 0; x < 10; x++){ var c = f[y * 10 + x]; line.push(c ? "0x" + c.slice(1).toUpperCase() : "0x000000"); }
+      rws.push("    {" + line.join(", ") + "}");
+    }
+    return "  {\n" + rws.join(",\n") + "\n  }";
+  });
+  return [
+    "// This code is compatible with the Seeed Studio XIAO ESP32 with",
+    "// its compatible 6x10 RGB LED matrix from Seeed Studio",
+    "// (this code was generated by Claude AI (claude.ai)).",
+    "",
+    "#include <Adafruit_NeoPixel.h>",
+    "",
+    "#define PIN_MATRIX D0",
+    "#define COLS 10",
+    "#define ROWS 6",
+    "#define NUM_FRAMES " + n,
+    "#define ZIGZAG " + (zig ? "true" : "false"),
+    "#define DELAY_MS " + delay + "   // duration of one frame in milliseconds",
+    "",
+    "Adafruit_NeoPixel strip(COLS * ROWS, PIN_MATRIX, NEO_GRB + NEO_KHZ800);",
+    "",
+    "// Color of each pixel of each frame in 0xRRGGBB format (0x000000 = off)",
+    "const uint32_t images[NUM_FRAMES][ROWS][COLS] = {",
+    imgs.join(",\n"),
+    "};",
+    "",
+    "void showFrame(int n) {",
+    "  for (int y = 0; y < ROWS; y++) {",
+    "    for (int x = 0; x < COLS; x++) {",
+    "      int col = (ZIGZAG && (y % 2)) ? (COLS - 1 - x) : x;",
+    "      strip.setPixelColor(y * COLS + col, images[n][y][x]);",
+    "    }",
+    "  }",
+    "  strip.show();",
+    "}",
+    "",
+    "void setup() {",
+    "  strip.begin();",
+    "  strip.setBrightness(" + Math.round(pct * 255 / 100) + ");  // " + pct + " % (0-255)",
+    "}",
+    "",
+    "void loop() {",
+    "  for (int n = 0; n < NUM_FRAMES; n++) {",
+    "    showFrame(n);",
+    "    delay(DELAY_MS);",
+    "  }",
+    "}",
+    ""
+  ].join("\n");
+}
+
+[["fAdd", "add"], ["fDup", "dup"], ["fDel", "del"], ["fLeft", "left"], ["fRight", "right"]].forEach(function(p){
+  document.getElementById(p[0]).addEventListener("click", function(){ frameOp(p[1]); });
+});
+document.getElementById("playBtn").addEventListener("click", function(){ if (playT) stopPlay(); else startPlay(); });
+document.getElementById("fdel").addEventListener("input", function(){
+  document.getElementById("fdelVal").textContent = this.value + " ms";
+  if (playT){ stopPlay(); startPlay(); }
+  generate();
+});
+gridEl.addEventListener("pointerdown", function(){ if (playT) stopPlay(); }, true);
+
+// ===== Live view on the board (Web Serial) =====
+var live = {port:null, writer:null, ok:false, ready:false, mode:null, timer:null};
+var liveEnc = new TextEncoder();
+
+function asciiOnly(s){
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "");
+}
+
+function liveMessage(){
+  var text = kind === "text";
+  var delay = document.getElementById("spd").value;
+  var txt = asciiOnly(document.getElementById("txt").value);
+  if (mode === "xiao"){
+    var zig = document.getElementById("zig").checked ? 1 : 0;
+    var bright = Math.round(document.getElementById("bri").value * 255 / 100);
+    var head = "Z" + zig + "\nB" + bright + "\n";
+    if (text) return head + "T" + delay + "," + currentColor().slice(1).toUpperCase() + "," + txt + "\n";
+    return head + "P" + data.xiao.map(function(c){ return c ? c.slice(1).toUpperCase() : "000000"; }).join("") + "\n";
+  }
+  if (text) return "T" + delay + "," + txt + "\n";
+  var words = [];
+  for (var w = 0; w < 3; w++){
+    var v = 0;
+    for (var b = 0; b < 32; b++) if (data.r4[w * 32 + b]) v += Math.pow(2, 31 - b);
+    words.push(hex8(v));
+  }
+  return "P" + words.join(",") + "\n";
+}
+
+function liveSendNow(){
+  if (!live.ok || !live.ready || live.mode !== mode) return;
+  live.writer.write(liveEnc.encode(liveMessage())).catch(function(){ liveLost("Connection to the board lost."); });
+}
+
+// The image is sent automatically on every change; the text with the “Send text” button.
+function liveAuto(){
+  if (!live.ok || kind !== "image") return;
+  clearTimeout(live.timer);
+  live.timer = setTimeout(liveSendNow, 40);
+}
+
+function liveRefresh(){
+  var on = live.ok && live.mode === mode;
+  document.getElementById("liveIdle").hidden = on;
+  document.getElementById("liveOn").hidden = !on;
+  document.getElementById("liveSend").hidden = !(on && kind === "text");
+}
+
+function liveStatus(msg){ document.getElementById("liveStatus").textContent = msg; }
+
+async function liveClose(){
+  clearTimeout(live.timer);
+  var w = live.writer, p = live.port;
+  live.ok = false; live.ready = false; live.writer = null; live.port = null;
+  try { if (w) w.releaseLock(); } catch (e) {}
+  try { if (p) await p.close(); } catch (e) {}
+  liveRefresh();
+}
+
+function liveLost(msg){ liveClose(); liveStatus(msg); }
+
+async function liveConnect(){
+  if (!navigator.serial){
+    liveStatus("This browser does not support Web Serial. Use Chrome or Edge on a computer.");
+    return;
+  }
+  try {
+    await liveClose();
+    var port = await navigator.serial.requestPort();
+    await port.open({baudRate: 115200});
+    live.port = port; live.writer = port.writable.getWriter();
+    live.ok = true; live.ready = false; live.mode = mode;
+    liveRefresh();
+    liveStatus("Connecting… the board is restarting, wait 2 seconds.");
+    await new Promise(function(r){ setTimeout(r, 2000); });
+    if (!live.ok || live.port !== port) return;
+    live.ready = true;
+    liveSendNow();
+    liveStatus("Connected. Draw: it shows up on the board.");
+  } catch (e) {
+    await liveClose();
+    if (e && e.name === "NotFoundError") liveStatus("No board selected.");
+    else if (e && e.name === "SecurityError") liveStatus("The browser denies USB access to this page. Open the HTML file directly on your computer.");
+    else liveStatus("Could not open the port (" + (e && e.message ? e.message : "error") + "). Close the Arduino IDE serial monitor and try again.");
+  }
+}
+
+function copyText(txt, btn, label, fallbackEl){
+  function done(){ btn.textContent = "Copied ✓"; setTimeout(function(){ btn.textContent = label; }, 1500); }
+  function fallback(){
+    var r = document.createRange(); r.selectNodeContents(fallbackEl);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand("copy"); done(); } catch (e) {}
+  }
+  try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }
+}
+
+var liveModal = document.getElementById("liveModal");
+
+function liveOpen(){
+  liveShowSteps();
+  liveModal.hidden = false;
+  document.getElementById("liveConnect").focus();
+}
+
+function liveHide(){ liveModal.hidden = true; }
+
+function liveShowSteps(){
+  var xiao = mode === "xiao";
+  var src = document.getElementById(xiao ? "loaderXiao" : "loaderR4").textContent.replace(/^\n/, "");
+  document.getElementById("loaderCode").textContent = xiao ? src.replace("#define PIN_MATRIX D0", "#define PIN_MATRIX " + document.getElementById("pin").value) : src;
+  document.getElementById("liveHint").textContent = xiao
+    ? "Libraries: Adafruit GFX Library and Adafruit NeoPixel. In the Arduino IDE: Tools > USB CDC On Boot > Enabled, then upload."
+    : "Library: ArduinoGraphics (in addition to the Arduino UNO R4 Boards package). Upload it as usual.";
+  liveStatus(navigator.serial ? "" : "This browser does not support Web Serial: use Chrome or Edge on a computer.");
+}
+
+document.getElementById("liveBtn").addEventListener("click", liveOpen);
+if (!navigator.serial){
+  document.getElementById("liveBtn").disabled = true;
+  document.getElementById("liveNoUsb").hidden = false;
+}
+document.getElementById("liveClose").addEventListener("click", liveHide);
+document.getElementById("liveConnect").addEventListener("click", liveConnect);
+document.getElementById("liveSend").addEventListener("click", liveSendNow);
+document.getElementById("liveStop").addEventListener("click", function(){ liveClose(); liveStatus("Disconnected."); });
+document.getElementById("loaderCopy").addEventListener("click", function(){
+  copyText(document.getElementById("loaderCode").textContent, this, "Copy the loader", document.getElementById("loaderCode"));
+});
+liveModal.addEventListener("click", function(e){ if (e.target === liveModal) liveHide(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") liveHide(); });
+if (navigator.serial) navigator.serial.addEventListener("disconnect", function(e){
+  if (live.port && e.target === live.port) liveLost("The board was unplugged.");
+});
+
+markSwatches();
+buildGrid();
+</script>
+</body>
+</html>
