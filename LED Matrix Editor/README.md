@@ -14,8 +14,6 @@ Mes créations avec Claude IA · My creations with Claude AI
 
 Une page web pour dessiner une image, une animation ou un texte défilant sur une matrice LED, puis récupérer le code Arduino (`.ino`) prêt à copier-coller.
 
-> 🇬🇧 **Version anglaise** : le fichier [`LED_Matrix_Editor_EN.html`](./LED%20Matrix%20Editor/LED_Matrix_Editor_EN.html) se trouve dans le dossier `LED Matrix Editor/`. Ouvre-le, clique sur le bouton de téléchargement, puis ouvre le fichier téléchargé dans Chrome, Edge ou Opera GX.
-
 **Cartes prises en charge**
 
 | Carte | Matrice | Couleurs |
