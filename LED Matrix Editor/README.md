@@ -1,7 +1,3 @@
-# my-creations-with-Claude-AI
-
-Mes créations avec Claude IA · My creations with Claude AI
-
 **[🇫🇷 Français](#-français) · [🇬🇧 English](#-english)**
 
 ---
